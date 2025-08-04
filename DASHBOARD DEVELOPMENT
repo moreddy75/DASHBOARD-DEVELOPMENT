@@ -1,0 +1,60 @@
+import dash
+from dash import dcc, html, Input, Output
+import dash_table
+import pandas as pd
+import plotly.express as px
+
+# Sample dataset (replace with your own CSV if needed)
+df = px.data.iris()
+
+# Initialize the Dash app
+app = dash.Dash(__name__)
+app.title = "Iris Data Dashboard"
+
+app.layout = html.Div([
+    html.H1("Interactive Iris Dataset Dashboard"),
+
+    # Dropdown for species filter
+    html.Label("Select Species:"),
+    dcc.Dropdown(
+        id='species-dropdown',
+        options=[{'label': sp, 'value': sp} for sp in df['species'].unique()],
+        value='setosa',
+        clearable=False
+    ),
+
+    # Graph
+    dcc.Graph(id='scatter-plot'),
+
+    # Data Table
+    html.H4("Filtered Data Table"),
+    dash_table.DataTable(
+        id='data-table',
+        columns=[{"name": i, "id": i} for i in df.columns],
+        page_size=10,
+        style_table={'overflowX': 'auto'},
+    )
+])
+
+# Callback to update graph and table
+@app.callback(
+    [Output('scatter-plot', 'figure'),
+     Output('data-table', 'data')],
+    [Input('species-dropdown', 'value')]
+)
+def update_dashboard(selected_species):
+    filtered_df = df[df['species'] == selected_species]
+
+    fig = px.scatter(
+        filtered_df,
+        x='sepal_width',
+        y='sepal_length',
+        color='species',
+        title=f'Sepal Dimensions for {selected_species.capitalize()}'
+    )
+
+    return fig, filtered_df.to_dict('records')
+
+# Run the app
+if __name__ == '__main__':
+    app.run_server(debug=True)
